@@ -1,14 +1,14 @@
 {
-  "name": "continuity",
+  "name": "agent-decisions",
   "owner": {
     "name": "Anthony DeLuise"
   },
-  "description": "Skills that give Claude Code project memory across sessions.",
+  "description": "A decision log the agent keeps as it works, and an audit that checks it against the code.",
   "plugins": [
     {
-      "name": "continuity",
+      "name": "agent-decisions",
       "source": "./claude",
-      "description": "Four skills and a session recorder that give Claude Code project memory across sessions: scaffold, orient, preserve, audit."
+      "description": "Records why each big choice was made, shows the log at session start, and audits it against the code and git history."
     }
   ]
 }

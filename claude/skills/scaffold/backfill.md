@@ -1,6 +1,6 @@
 # Backfill
 
-Seed a freshly created `decisions.md` from the repo's git history. The user accepted the offer in scaffold rule 6 — you are here because they said yes.
+Seed a freshly created `decisions.md` from the repo's git history. The user accepted the offer in scaffold rule 3 — you are here because they said yes.
 
 The point is a decision log that starts with real history instead of an empty file. It is not a changelog. Most commits are not decisions.
 
@@ -16,7 +16,7 @@ The point is a decision log that starts with real history instead of an empty fi
 
 4. **Date by commit date, never today.** The entry heading takes the date of the commit that made the decision, `YYYY-MM-DD`.
 
-5. **Cite the commit.** Every entry names the short hash it came from, inside the Why line.
+5. **Cite the commit.** Every entry names the short hash it came from, in the Ref line.
 
 6. **Never invent rationale.** Use only what the commit message or the diff actually shows. If the why isn't recorded, either write `rationale not recorded; inferred from diff` in the Why line, or drop the candidate. Do not reconstruct a plausible story.
 
@@ -31,8 +31,11 @@ The point is a decision log that starts with real history instead of an empty fi
 ```markdown
 ### YYYY-MM-DD — [Decision title]
 **Status:** active
-**Why:** [What the commit message and diff show drove it] (`<short-hash>`, backfilled from git history)
+**Who:** unknown, backfilled
+**Why:** [What the commit message and diff show drove it]
 **Rejected:** [Only if the history actually evidences it]
+**Check:** [Only if the diff makes it obvious, e.g. a removed dependency stays out of the manifest; otherwise "none"]
+**Ref:** backfilled from `<short-hash>`
 ```
 
 ## Execution order

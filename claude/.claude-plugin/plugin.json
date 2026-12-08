@@ -1,6 +1,6 @@
 {
-  "name": "continuity",
-  "description": "Four skills and a session recorder that give Claude Code project memory across sessions: scaffold, orient, preserve, audit.",
+  "name": "agent-decisions",
+  "description": "Records why each big choice was made, shows the log at session start, and audits it against the code and git history.",
   "version": "0.2.0",
   "author": {
     "name": "Anthony DeLuise"

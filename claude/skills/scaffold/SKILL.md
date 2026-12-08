@@ -1,146 +1,51 @@
 ---
 name: scaffold
-description: "Scaffolds the three-file context system (decisions.md, state.md, scratch.md) into a project. Use when setting up a new project's context layer, starting a context system, or when the user wants session context files alongside CLAUDE.md."
-allowed-tools: Read, Write, Edit, Bash(git:*)
+description: "Sets up the decision log (decisions.md) in a project and offers to seed it from git history. Use when starting to track decisions in a project, or when the user wants a decision log the agent maintains and audits."
+allowed-tools: Read, Write, Bash(git:*)
 ---
 
 # Scaffold
 
-Scaffold the three-file context system into the current project. These files sit alongside `CLAUDE.md` as the persistent context layer for working with Claude Code across sessions.
+Create `decisions.md` in the project root. That file is the whole setup: the plugin's session-start hook finds it and does the rest.
 
-## Existing files
+## Existing file
 
-!`ls decisions.md state.md scratch.md .gitignore CLAUDE.md .claude/settings.json 2>/dev/null || echo "(none found)"`
-
-## Files
-
-| File | Purpose | Git |
-|------|---------|-----|
-| `decisions.md` | Append-only log of major decisions | Tracked |
-| `state.md` | Context bridge between sessions | Tracked |
-| `scratch.md` | Ephemeral working notes for the current session | Ignored |
+!`[ -f decisions.md ] && echo "DECISIONS_EXISTS" || echo "DECISIONS_MISSING"`
 
 ## Rules
 
-0. **This is a deterministic scaffold — no questions needed.** When invoked, immediately check what exists and create what's missing. Do not ask for project type, stack, or preferences. The backfill offer in rule 6 is the single deliberate exception, and it comes after the scaffold is already done.
-1. **Never overwrite existing files.** If `decisions.md`, `state.md`, or `scratch.md` already exists, skip it and tell the user.
-2. **Always update `.gitignore`.** Append `scratch.md` if it's not already listed. Create `.gitignore` if it doesn't exist.
-3. **Always update `CLAUDE.md` with context-system instructions.** If no `CLAUDE.md` exists, create a minimal one with a project title placeholder. Then append the context-system block below — but only if the sentinel `<!-- context-system -->` is not already present.
-4. **Install the session-start hook in `.claude/settings.json`.** The hook injects `state.md` into context when a session starts fresh or after `/clear`. Create `.claude/settings.json` with the JSON below if it doesn't exist. If it exists, merge the `SessionStart` entry into the existing JSON without disturbing other settings. If a `SessionStart` hook whose command mentions `state.md` is already present, skip it and say so. Do not ask — install and report.
-5. **Do not scaffold anything else.** No tech stack, linting, CI, or project structure. This is purely the context layer.
-6. **Offer the backfill once, at the very end.** Only if `decisions.md` was created fresh this run *and* the repo has history — `git rev-list --count HEAD` is 5 or more. Then ask once: backfill `decisions.md` from git history? A single yes/no — do not preview candidates, do not negotiate scope. On no, stop and say nothing further. On yes, read `backfill.md` in this skill's directory and follow it. If `decisions.md` already existed, or the repo has fewer than 5 commits, or it isn't a git repo, skip the offer silently. This is the only question this skill asks.
+0. **Ask nothing before acting.** Check what exists and create what's missing. The backfill offer in rule 3 is the only question, and it comes after the file is written.
+1. **Never overwrite.** If `decisions.md` exists, leave it alone, say so, and stop.
+2. **Create nothing else.** No other files, no edits to `CLAUDE.md`, `.gitignore`, or settings.
+3. **Offer the backfill once, at the very end.** Only if `decisions.md` was created this run and `git rev-list --count HEAD` is 5 or more. Ask once: backfill `decisions.md` from git history? On yes, read `backfill.md` in this skill's directory and follow it. On no, stop. If the repo has fewer than 5 commits or isn't a git repo, skip the offer silently.
 
 ## File contents
 
 ### `decisions.md`
 
 ```markdown
-<!-- Append-only log of major decisions. Each entry: what was decided, when, why, and what was rejected. Versioned in git.
+<!-- Append-only log of decisions: why each big choice was made, what was rejected, and how to check it still holds.
 
 Entry format:
 
-### YYYY-MM-DD — [Decision title]
+### YYYY-MM-DD — [The decision, as a short statement]
 **Status:** active
-**Why:** [Rationale — what drove the decision]
-**Rejected:** [What was considered and passed over, and why]
+**Who:** [Name of the person who made or approved it, or "agent, unreviewed"]
+**Why:** [What drove the decision. Two sentences at most.]
+**Rejected:** [What was considered and passed over, and why. Two sentences at most.]
+**Check:** [What a violation would look like in this repo, or "none" for a process decision]
+**Ref:** session [session id] @ [short commit hash when decided]
 
-Status is `active` or `superseded`. An entry with no Status line is active. The Status line is the only part of an existing entry that may ever be edited.
+Status is `active` or `superseded`. The Status line is the only part of an existing entry that may ever be edited.
 
-One other line in this file is maintained rather than appended: a `<!-- last-audited: YYYY-MM-DD @ hash -->` marker directly under the `# Decisions` heading, written and updated by the audit skill. It belongs to no entry. -->
+One other line is maintained rather than appended: a `<!-- last-audited: YYYY-MM-DD @ hash -->` marker directly under the `# Decisions` heading, written by the audit skill. -->
 
 # Decisions
 ```
 
-### `state.md`
-
-```markdown
-<!-- Context bridge between sessions. Replace the contents of this file before ending a session so the next one can pick up without re-reading the entire codebase. -->
-
-# State
-
-## Where we ended
-None
-
-## What's working
-None
-
-## What's broken / in-progress
-None
-
-## Decided this session
-None
-
-## Next session should start with
-None
-
-## Landmines
-None
-```
-
-### `scratch.md`
-
-```markdown
-<!-- Ephemeral working notes: ideas, open questions, decision captures, and automatic session records. Gitignored. Harvested into state.md / decisions.md and wiped by the preserve skill. -->
-
-# Scratch
-```
-
-### Fallback `CLAUDE.md`
-
-Only create this if no `CLAUDE.md` exists:
-
-```markdown
-# [Project Name]
-```
-
-### Context-system block for `CLAUDE.md`
-
-Append this to `CLAUDE.md` if the sentinel `<!-- context-system -->` is not already present:
-
-```markdown
-<!-- context-system -->
-## Context system
-
-`state.md` is injected automatically at session start by a SessionStart hook — orient from it before acting. Run the orient skill for a full structured orientation with staleness checks.
-
-When a decision is made in conversation that closes a door or rejects an alternative, immediately append one line to `scratch.md`: what was decided, why, what was rejected. Do not ask, do not announce it. The preserve skill curates these later.
-
-Files:
-- `state.md` — context bridge between sessions (tracked)
-- `decisions.md` — append-only decision log (tracked)
-- `scratch.md` — ephemeral working notes and decision captures, harvested and wiped by the preserve skill (gitignored)
-```
-
-### Session-start hook for `.claude/settings.json`
-
-Merge this into `.claude/settings.json` (create the file and the `.claude` directory if needed). If the file already has a `hooks` or `SessionStart` key, merge this entry in alongside what's there:
-
-```json
-{
-  "hooks": {
-    "SessionStart": [
-      {
-        "matcher": "startup|clear",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ -f state.md ] && { echo 'state.md from the last preserved session:'; cat state.md; } || true"
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
 ## Execution order
 
-1. Use the existing files list above to determine which context files need to be created — skip any that already exist
-2. If `.gitignore` exists, check whether `scratch.md` is already listed
-3. Create missing files using the templates above
-4. Append `scratch.md` to `.gitignore` if not already present — create `.gitignore` if it doesn't exist
-5. Create fallback `CLAUDE.md` if needed
-6. Append context-system block to `CLAUDE.md` if sentinel `<!-- context-system -->` not found
-7. Install the session-start hook into `.claude/settings.json` — create or merge as needed, skip if a state.md hook is already present
-8. Report what was created, what was skipped, and that the hook was installed
-9. If `decisions.md` was created fresh in step 3 and `git rev-list --count HEAD` is 5 or more, offer the backfill once — on yes, read `backfill.md` in this skill's directory and follow it; on no, stop
+1. If the check above says `DECISIONS_EXISTS`, say so and stop
+2. Create `decisions.md` from the template above
+3. Report that it was created, and that new sessions will now show the log and record decisions as they are made
+4. If `git rev-list --count HEAD` is 5 or more, offer the backfill once
