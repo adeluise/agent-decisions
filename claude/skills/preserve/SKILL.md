@@ -57,13 +57,15 @@ Commits made since `state.md` was last committed (work already committed this se
    - Something was explicitly rejected
    - Changes the project's direction or constraints
 
-   If nothing qualifies, don't append anything. Don't log variable naming, formatting, or anything reversible in five minutes.
+   If nothing qualifies, don't append anything. Don't log variable naming, formatting, or anything reversible in five minutes. Decision-shaped lines captured in `scratch.md` mid-session are candidates too — they clear this same threshold or they don't get appended. Where a captured line and your own end-of-session reconstruction cover the same decision, keep the captured wording, especially for the rejected alternative: it was written while the alternative was still on the table.
 
 6. **Every new decision is `**Status:** active`.** It's the first field line of the entry. An existing entry with no Status line is active — do not backfill it.
 
 7. **`decisions.md` is append-only, with one exception: the Status line.** Add new entries after the last existing entry. Never remove, reword, or reorder an existing entry. If a decision made this session *directly reverses* an earlier entry, change that entry's Status from `active` to `superseded` — that one line, nothing else — and say which entry you flipped and why. Merely revisiting or extending a decision is not a reversal.
 
-8. **Harvest `scratch.md` before wiping it.** Read it and move anything still relevant into the matching existing `state.md` section — open questions and next actions into "Next session should start with", gotchas into "Landmines", unfinished threads into "What's broken / in-progress". Do not add a new section for them. Then list for the user, explicitly, every scratch note you discarded, so nothing disappears silently.
+8. **Harvest `scratch.md` before wiping it.** Read it and move anything still relevant into the matching existing `state.md` section — open questions and next actions into "Next session should start with", gotchas into "Landmines", unfinished threads into "What's broken / in-progress". Do not add a new section for them. Then list for the user, explicitly, every manual scratch note you discarded, so nothing disappears silently.
+
+   `scratch.md` also holds `## Session record` entries written automatically at session end. Treat them as raw material for `state.md`, not as notes to judge: they cover sessions that ended without preserve, so their branches, diffs, and untracked files are not in this conversation at all and nothing else records them. Fold what they show into the matching sections alongside the injected git context. They don't get the per-note discard listing — summarize them in one line, "harvested N session records", and let the manual notes carry the explicit accounting.
 
 9. **Wipe scratch.md clean.** Only after the harvest. Replace its contents with just the header comment and heading — nothing else. Create it if it doesn't exist.
 
@@ -111,7 +113,7 @@ Commits made since `state.md` was last committed (work already committed this se
 ### `scratch.md` — wiped
 
 ```markdown
-<!-- Ephemeral working notes. Ideas, open questions, tangents during a session. Gitignored and wiped between sessions. -->
+<!-- Ephemeral working notes: ideas, open questions, decision captures, and automatic session records. Gitignored. Harvested into state.md / decisions.md and wiped by the preserve skill. -->
 
 # Scratch
 ```
@@ -120,10 +122,10 @@ Commits made since `state.md` was last committed (work already committed this se
 
 1. Check that `state.md` and `decisions.md` exist in the project root — if either is missing, tell the user to run the scaffold skill and stop
 2. Read current contents of `state.md`, `decisions.md`, and `scratch.md` (if it exists)
-3. Decide which `scratch.md` notes are still relevant and which section of `state.md` each belongs in
+3. Decide which `scratch.md` notes are still relevant and which section of `state.md` each belongs in; read any `## Session record` entries as work from sessions that ended without preserve
 4. Overwrite `state.md` with filled-in template using the injected git context (diff, untracked files, plus commits), conversation history, and the harvested scratch notes
 5. Review session for decisions that meet the threshold — append to `decisions.md` with `**Status:** active` if any qualify, skip if none do
 6. If a new decision directly reverses an earlier entry, flip that entry's Status line to `superseded`
 7. Wipe `scratch.md` back to its empty template (create it if missing)
-8. Show the user what was written to `state.md`, what was appended to `decisions.md`, any Status flip, and every discarded scratch note
+8. Show the user what was written to `state.md`, what was appended to `decisions.md`, any Status flip, every discarded manual scratch note, and the count of session records harvested
 9. Offer once to commit `state.md` and `decisions.md`; commit only on yes

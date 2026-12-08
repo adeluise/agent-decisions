@@ -1,7 +1,7 @@
 ---
 name: audit
 description: "Checks active decisions in decisions.md against the current codebase and git history, then reports which still hold, which have been violated, and which look superseded. Use when reviewing whether past decisions still hold, before a refactor, or when the decision log feels out of date."
-allowed-tools: Read, Grep, Glob, Bash(git:*)
+allowed-tools: Read, Edit, Grep, Glob, Bash(git:*)
 ---
 
 # Audit
@@ -24,7 +24,7 @@ Commits touching `decisions.md` (when the log itself was last maintained):
 
 ## Rules
 
-0. **This is read-only.** Search, read, and report. Do not fix code, do not rewrite decisions, do not start the work the audit implies. The single exception is rule 6 — flipping a Status line after the user confirms.
+0. **This is read-only, with two exceptions.** Search, read, and report. Do not fix code, do not rewrite decisions, do not start the work the audit implies. The only writes this skill ever makes are the Status flips in rule 6, after the user confirms, and the last-audited marker in rule 9.
 
 1. **Read `decisions.md` in full first.** Every entry, not a grep of the headings. You need the rationale and the rejected alternatives to know what evidence would confirm or contradict each one.
 
@@ -41,6 +41,8 @@ Commits touching `decisions.md` (when the log itself was last maintained):
 7. **Violated and superseded are different findings.** Violated means the code contradicts a decision that is still supposed to hold — the drift is the bug. Superseded means the decision itself is obsolete. Don't quietly convert an inconvenient violation into a superseded candidate.
 
 8. **Prose, not scores.** No percentages, no health grade, no compliance count. Group findings into the three buckets and let the evidence carry the weight.
+
+9. **Stamp the last-audited marker.** After presenting the audit block, write `<!-- last-audited: YYYY-MM-DD @ <short-hash> -->` into `decisions.md` on the line directly under the `# Decisions` heading — today's date and the current short HEAD. If the marker is already there, edit it in place; if it isn't, insert it. Never leave two. It belongs to no entry, so it is not an append and it does not touch the append-only rule. Do not ask, and do not mention it beyond a closing half-sentence. This is the one write that happens whether or not the user confirms anything.
 
 ## Output format
 
@@ -64,7 +66,7 @@ Audited [N] active decisions ([M] superseded entries skipped).
 - **[YYYY-MM-DD — Decision title]** — [why the evidence isn't in this repo, and what would settle it]
 ```
 
-If there are superseded candidates, end with one line asking whether to flip them. Otherwise stop after the block — do not suggest fixes for the violations unless asked.
+If there are superseded candidates, end with one line asking whether to flip them. Otherwise stop after the block, apart from noting the marker — do not suggest fixes for the violations unless asked.
 
 ## Execution order
 
@@ -75,4 +77,5 @@ If there are superseded candidates, end with one line asking whether to flip the
 5. Search for that evidence: Grep and Glob for code, `git log` / `git log -S` for history
 6. Sort each decision into holding, violated, superseded candidate, or cannot verify — with a citation for each
 7. Produce the audit block in the output format above
-8. If any superseded candidates exist, ask whether to flip them; on confirmation edit only those `**Status:**` lines
+8. Insert or update the `<!-- last-audited: ... -->` marker directly under the `# Decisions` heading, with today's date and the current short HEAD
+9. If any superseded candidates exist, ask whether to flip them; on confirmation edit only those `**Status:**` lines

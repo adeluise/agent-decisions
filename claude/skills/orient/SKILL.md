@@ -44,7 +44,9 @@ Working tree status:
 
 7. **Flag emptiness.** If `state.md` sections are all "None" (the scaffold default), say so plainly: the context files exist but haven't been filled in yet. There's nothing to orient from — ask the user what they'd like to work on.
 
-8. **Surface scratch.md only if non-empty.** Preserve wipes scratch.md clean. If it contains content, that's unusual — include it in the summary under a separate note. Otherwise omit it.
+8. **A non-empty `scratch.md` means work was never harvested.** Only preserve wipes it, so anything in it — manual notes, mid-session decision captures, `## Session record` entries written automatically at session end — is evidence that the last session ended without preserve. It is the most direct staleness signal there is: read it as such, don't treat it as a curiosity. Surface manual notes as-is under a separate note. Feed the session records into the staleness picture from rules 5 and 6 rather than repeating it — the commit-based check only sees committed work, and the records are where uncommitted and untracked work from those sessions is recorded. Say which sessions the records cover and what they touched. If `scratch.md` is empty or template-only, omit it entirely.
+
+9. **Nudge about the audit, at most one line.** `decisions.md` may carry a `<!-- last-audited: YYYY-MM-DD @ hash -->` marker under the `# Decisions` heading. Nudge if there is no marker and at least 3 active decisions, or if there is a marker and `git rev-list --count <hash>..HEAD` returns 30 or more. If the marker's hash is unknown to this repo — rebased away, shallow clone — skip the nudge silently and say nothing about the marker. Nothing else about the audit belongs in the output.
 
 ## Output format
 
@@ -70,6 +72,7 @@ Present the orientation as a single structured block:
 
 ### Git since last session
 [Summary of injected git context — commits since state.md was last committed, uncommitted changes. Omit if clean and nothing notable.]
+[Audit nudge, if rule 9 fires: exactly one line, e.g. "12 active decisions, none audited in 47 commits — worth running the audit skill." Omit otherwise.]
 ```
 
 After the block, print one line:
@@ -86,6 +89,7 @@ Do not say anything else after that line.
 4. Read `scratch.md` in full (skip without error if it doesn't exist — it's gitignored)
 5. Read `CLAUDE.md` if it exists (skip without error if it doesn't)
 6. Combine file contents with the injected git context above
-7. Check for staleness: use the injected "commits since state.md was last committed" output, and check the injected working tree status for an uncommitted `state.md` before trusting it
-8. Produce the orientation block in the output format above
-9. Stop. Wait for user direction.
+7. Check for staleness: use the injected "commits since state.md was last committed" output, check the injected working tree status for an uncommitted `state.md` before trusting it, and treat any `scratch.md` content as a session that ended without preserve
+8. Check the audit marker in `decisions.md` against the rule 9 conditions — run `git rev-list --count <hash>..HEAD` only if a marker is present
+9. Produce the orientation block in the output format above
+10. Stop. Wait for user direction.

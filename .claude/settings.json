@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -f state.md ] && { echo 'state.md from the last preserved session:'; cat state.md; } || true"
+          }
+        ]
+      }
+    ]
+  }
+}
