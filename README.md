@@ -1,92 +1,97 @@
-# continuity
+# agent-decisions
 
-Coding agents forget between sessions. Losing your place is annoying. Losing *why* you chose something and what was rejected is expensive.
+A decision log for work you do with agents. It records why each technical choice was made, and checks that the code still follows it.
 
-Continuity keeps both in the repo: three markdown files, four skills that maintain them.
+Code tells you what was built, and git tells you when, but neither explicitly tells you why.
 
-| File | Purpose |
-|------|---------|
-| `decisions.md` | Append-only log of major decisions: what, when, why, what was rejected (tracked) |
-| `state.md` | Context bridge between sessions, fully replaced at the end of each one (tracked) |
-| `scratch.md` | Working notes and automatic session records — harvested and wiped by `preserve` (gitignored) |
+This matters more now that agents write all your code, only ask you for trade off questions or are empowered to make their own decisions without you in the loop.
 
-`decisions.md` is the durable half. Decision logs are an old idea that failed in practice — not because writing them was hard, but because nothing ever read them. Here something does: the log loads into every session, and `audit` checks each entry against the code that shipped.
+agent-decisions is an ADR (architecture decision record) equivalent meant to log technical decisions, not product decisions.
 
-Plain markdown, versioned with the code. It survives a fresh clone, a new machine, a teammate — and any tool can read it, not just Claude Code.
+## What a decision looks like
 
-Fastest way to understand it: [`example/`](example/) — a fictional webhook service with a filled-in `state.md`, eight months of decisions, and an audit run catching drift.
+Every entry lives in one file, `decisions.md`, in your repo:
 
-## What this is not
+```markdown
+### 2026-02-18 — Use SQLite, not Postgres
+**Status:** active
+**Who:** Maya Okafor
+**Why:** The service runs on one box. SQLite handles the write volume with nothing extra to operate.
+**Rejected:** Postgres. Backups, connections and a second deploy target are too much weight for a single-node service.
+**Check:** No Postgres driver in `package.json`.
+**Ref:** a1b2c3d
+```
 
-- **Not `claude --resume`.** That replays a raw transcript: machine-local, token-heavy, noisy. Continuity distills sessions into curated files versioned with the code.
-- **Not a PRD or design doc.** Those capture intent up front and drift from the day they're merged. `state.md` is now-state; `decisions.md` is rationale as it accumulates.
-- **Not CLAUDE.md.** CLAUDE.md is what's always true. Session state is what's true right now. Mixing them bloats every prompt with things that were true last Tuesday.
-- **Not memory machinery.** No MCP server, no vector store, no embeddings, no schema. Rejections, not omissions: state stays legible — markdown in git, correctable in a text editor, zero runtime dependencies.
+Two lines do most of the work. `Rejected` is what stops someone trying the same idea again. `Check` says what must stay true in the repo for the decision to hold, which is what lets an audit test it. `Ref` is the commit the repo was at when the decision was made.
 
-## Skills
+## Where it sits
 
-| Skill | When | What it does |
+- **A spec:** what you're building and why, decided before you start.
+- **This:** the technical choices made while building, each with its reason and a way to check it.
+
+The two go together. Check out [ProductSpec](https://github.com/gokulrajaram/ProductSpec) for creating specs for agents.
+
+This isn't a memory system. It doesn't try to remember everything, only the reasons, in a file anyone can read.
+
+This isn't a replacement for `CLAUDE.md` or `AGENTS.md`. Those files tell the agent how to work; this records why specific choices were made.
+
+## How it works
+
+| Piece | When | What it does |
 |-------|------|--------------|
-| `scaffold` | Once per project | Creates the three files, updates `.gitignore` and `CLAUDE.md`, installs the session-start hook |
-| `orient` | Start of a session | Reads the files and recent git, presents where you are, flags staleness |
-| `preserve` | End of a session, before `/clear` | Rewrites `state.md`, appends decisions, harvests and wipes `scratch.md`, offers one commit |
-| `audit` | When the decision log feels stale | Checks each active decision against the code and git history, reports drift |
+| `decisions.md` | Always | The log. Plain markdown, tracked in git, append-only |
+| Startup hook | Every session | Shows the agent the active decisions and tells it to log new ones as they happen |
+| `scaffold-decisions` | Once per project | Creates `decisions.md` |
+| `audit-decisions` | When you want | Checks every decision against the code, and the code against the log |
+
+There's nothing to remember to run. The hook fires when a session starts, and the agent writes each entry at the moment the decision is made, while the rejected alternative is still fresh.
+
+## What counts as a decision
+
+Most choices aren't worth logging. The test is whether undoing it would cost more than an hour, or whether someone could undo it by accident because the reason isn't visible in the code.
+
+- **Logged:** a dependency chosen, a data model, an architecture choice, a subsystem removed, a rule adopted.
+- **Not logged:** naming, formatting, bug fixes, anything trivial or quickly reversed.
+
+`Who` is your name if you made or approved the choice. If an agent chose on its own, it signs with the product it runs in and the word `unreviewed`, as in `Claude Code, unreviewed`, and adds its model when it knows it. That way you can always tell which choices nobody has looked at.
+
+## scaffold-decisions
+
+Run it once per project. It creates `decisions.md` and nothing else, and it never overwrites a log that already exists. If the repo already has history, the first audit will find the decisions buried in its recent commits and offer to draft entries for them.
+
+Invoke `/agent-decisions:scaffold-decisions`, or say "set up a decision log for this project."
+
+## audit-decisions
+
+A log nobody checks goes stale, and a stale log is worse than none, because people trust it. The audit checks in both directions.
+
+- **Log against code.** Each active decision is tested against its Check and comes back **holding**, **violated** (the code contradicts a decision that should still stand), **superseded candidate** (the project moved on but the log doesn't say so), or **cannot verify**. Every finding cites a file or commit.
+- **Code against log.** Commits since the last audit that look like decisions but have no entry are listed as **unlogged changes**.
+
+It also lists the entries an agent logged that nobody has approved. It never fixes code and never rewords an entry. It writes two things only: a marker saying when the last audit ran, and a Status change if you confirm one. See [`example/audit-output.md`](example/audit-output.md) for a full run.
+
+Invoke `/agent-decisions:audit-decisions`, or ask "do our past decisions still hold?"
 
 ## Install
 
 In Claude Code:
 
 ```
-/plugin marketplace add adeluise/continuity
-/plugin install continuity@continuity
+/plugin marketplace add adeluise/agent-decisions
+/plugin install agent-decisions@agent-decisions
 ```
 
-Plugin skills are namespaced — `/continuity:scaffold`, `/continuity:orient`, and so on. This README uses the short names.
-
-To hack on the skills without installing, run from a clone:
+To work on it from a clone:
 
 ```bash
 claude --plugin-dir ./claude
 ```
 
-## scaffold
+There are no dependencies. The hook and the audit scripts use bash and git.
 
-Run once per project. Creates whichever of the three files are missing (never overwrites), adds `scratch.md` to `.gitignore`, and appends a context-system block to `CLAUDE.md` — creating a minimal one if the project has none. It also installs a SessionStart hook that injects `state.md` on startup and after `/clear`, so every session starts oriented without invoking anything. The block tells Claude to jot decisions into `scratch.md` the moment they're made, while the rejected alternatives are still fresh.
+## Limits
 
-Scaffold asks nothing, with one exception at the end: if it just created `decisions.md` and the repo has at least five commits, it offers once to backfill the log from git history — at most ten entries, each dated by its commit and citing it, written only if you approve.
-
-Invoke `/continuity:scaffold`, or naturally: "Set up the context system for this project."
-
-## orient
-
-The deliberate version of the session-start hook: reads the three files and recent git, then presents a summary with the next step first. The staleness check lists commits made since `state.md` was last committed — and if `state.md` itself is uncommitted, it says the check is unreliable rather than guessing. A non-empty `scratch.md` is its own signal: only preserve wipes it, so anything left there is unharvested work from a session that skipped preserve. If the decision log has never been audited, or thirty commits have passed since it was, orient adds one line suggesting a pass. Read-only — it ends by waiting for direction, never by starting work.
-
-Invoke `/continuity:orient`, or naturally: "Let's pick this back up."
-
-## preserve
-
-Run before `/clear`. Rewrites `state.md` in full: where you ended, what's working, what's broken, landmines, what to do first next session. Appends to `decisions.md` only what clears a threshold — a door closed, something explicitly rejected, rationale that won't be obvious later. New entries carry `**Status:** active`. The log is append-only with one exception: a decision that directly reverses an earlier entry flips that entry's Status to `superseded` — that line, nothing else.
-
-Before wiping `scratch.md`, preserve harvests it: open questions, gotchas, and unfinished threads move into the matching `state.md` sections, and every note it discards is listed so nothing disappears silently. It also picks up the session records described below — how work from unpreserved sessions still reaches `state.md`. Then it asks its one question: commit `state.md` and `decisions.md`? Yes or no — committing stays your call.
-
-Invoke `/continuity:preserve`, or naturally: "Let's wrap up."
-
-## audit
-
-Checks every active decision against the code and git history — superseded entries are skipped as history. Four buckets: **holding**, **violated** (the code contradicts a decision that should still stand — the drift is the bug), **superseded candidate** (the project moved past the decision, but nothing recorded it), and **cannot verify** (the evidence isn't in this repo — absence of evidence is never treated as violation). Every claim cites a file, symbol, or commit.
-
-Read-only, with two exceptions: after you confirm, it flips a superseded candidate's Status line — nothing else in the file — and it stamps a `<!-- last-audited -->` marker under the `# Decisions` heading, which is what orient reads to know when the log is due. See [`example/audit-output.md`](example/audit-output.md) for a full run.
-
-Invoke `/continuity:audit`, or naturally: "Do our past decisions still hold?"
-
-## The session recorder
-
-`preserve` only runs when you remember it. For the sessions you don't, the plugin ships a SessionEnd hook: when a session ends in a scaffolded project, it appends a few lines to `scratch.md` — branch, diff stat, changed and untracked files. That's the whole payload, written to a gitignored local file. Nothing leaves your machine. If the tree is clean and nothing moved since the last record, it writes nothing.
-
-The point is recoverability. A session that ended without preserving used to leave no trace; now the next preserve harvests its records into `state.md`, and a SessionStart notice tells the next session that `scratch.md` holds unharvested work. In projects never scaffolded, both hooks exit without writing anything.
-
-## Caveats
-
-`state.md` is tracked so its history is versioned, but the system assumes a single user: preserve fully replaces the file, so two people preserving on one branch will conflict. Will solve it when there's a need.
+- **Claude Code only, for now.** The log format and scripts are agent-neutral, and support for other agents is next.
+- **Parallel branches can conflict.** The log is shared through git like any other file, so two branches that both append will conflict at the end of it. Keep both entries when you merge.
 
 MIT licensed.
