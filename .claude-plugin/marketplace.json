@@ -3,12 +3,12 @@
   "owner": {
     "name": "Anthony DeLuise"
   },
-  "description": "A decision log the agent keeps as it works, and an audit that checks it against the code.",
+  "description": "Automatically logs why technical decisions were made while building with agents",
   "plugins": [
     {
       "name": "agent-decisions",
       "source": "./claude",
-      "description": "Records why each big choice was made, shows the log at session start, and audits it against the code and git history."
+      "description": "Automatically logs why technical decisions were made while building with agents, and audits the code against them."
     }
   ]
 }

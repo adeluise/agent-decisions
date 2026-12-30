@@ -1,6 +1,6 @@
 {
   "name": "agent-decisions",
-  "description": "Records why each big choice was made, shows the log at session start, and audits it against the code and git history.",
+  "description": "Automatically logs why technical decisions were made while building with agents, and audits the code against them.",
   "version": "0.2.0",
   "author": {
     "name": "Anthony DeLuise"
