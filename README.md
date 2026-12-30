@@ -6,7 +6,7 @@ Code tells you what was built, and git tells you when, but neither explicitly te
 
 This matters more now that agents write all your code, only ask you for trade off questions or are empowered to make their own decisions without you in the loop.
 
-agent-decisions is an ADR (architecture decision record) equivalent meant to log technical decisions, not product decisions.
+agent-decisions is an ADR (architecture decision record) equivalent. It logs decisions that show up in the code, not ones that live only in a spec.
 
 ## What a decision looks like
 
