@@ -1,4 +1,4 @@
-# agent-continuity
+# agent-decisions
 
 ## Philosophy
 Skills are curated. A skill earns its place by being useful across multiple projects over time. Don't create a skill for a one-off task or something a prompt can handle. Durability over cleverness.
